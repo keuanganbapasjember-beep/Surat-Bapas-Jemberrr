@@ -37,6 +37,26 @@ th,td{padding:11px 8px;border-bottom:1px solid var(--garis);vertical-align:top}
 #toast:empty{display:none}
 details{border-bottom:1px solid var(--garis);padding:10px 0}summary{cursor:pointer;font-weight:600}
 @media(max-width:760px){.app{display:block}nav{flex-direction:row;overflow-x:auto;margin-top:14px;white-space:nowrap}main{padding:14px}}
+body.awal{background:linear-gradient(135deg,#17446e,#1b3252)}
+.awal .app{display:flex;align-items:center;justify-content:center;padding:20px}
+.awal header{display:none}
+.awal main{max-width:880px;padding:0}
+.kartu{display:grid;grid-template-columns:360px 1fr;min-height:560px;background:var(--kartu);border-radius:24px;overflow:hidden;box-shadow:0 30px 70px #0006}
+.kartu aside{display:flex;flex-direction:column;padding:40px;color:#fff;background:radial-gradient(circle at 100% 0,#d4af5240,transparent 55%),linear-gradient(160deg,#123056,#09172b)}
+.logo{width:88px;height:88px;object-fit:contain;flex:none}
+.kartu h1{font-size:32px;line-height:1.2;margin:40px 0 14px}
+.kartu aside p{color:#cbd5e1;margin:0}
+.kartu aside small{margin-top:auto;padding-top:24px;color:var(--emas)}
+.panel{padding:44px 48px;align-self:center;min-width:0}
+.panel h2{margin:0;font-size:26px}
+.sub{margin:4px 0 24px;color:var(--redup)}
+.awal form{grid-template-columns:1fr;gap:16px}
+.awal input,.awal form button,.garis,summary{height:48px}
+.awal form button,.garis,summary{width:100%}
+.garis{margin-top:12px;background:none;color:var(--teks);border:1px solid var(--garis)}
+.awal details{border:0;padding:0;margin-top:14px}
+.awal summary{list-style:none;text-align:center;line-height:48px;color:var(--aksen)}
+@media(max-width:760px){.kartu{grid-template-columns:1fr;min-height:0}.kartu aside{padding:24px}.kartu h1{font-size:24px;margin:14px 0 6px}.panel{padding:26px 22px}}
 @media print{header,form,button{display:none}.app{display:block}}
 </style>
 </head>
@@ -89,32 +109,44 @@ function kirim(id, fn) {
 }
 function keluar() { sessionStorage.clear(); sesi = null; mulai(); }
 
-const panduan = () => `<section><details><summary>Cara pakai</summary><ol>
-  <li>Belum punya akun? Klik "Buat akun baru", lalu tunggu persetujuan admin.</li>
-  <li>Masuk, pilih jenis surat dan klasifikasi, isi perihal.</li>
-  <li>Klik "Ambil nomor", lalu salin nomornya.</li></ol></details></section>`;
+const panduan = () => `<details><summary>Panduan penggunaan</summary><ol>
+  <li>Belum punya akun? Klik "Buat Akun Baru", lalu tunggu persetujuan admin.</li>
+  <li>Masuk, pilih jenis surat, ketik klasifikasi dan perihal.</li>
+  <li>Klik "Ambil nomor", lalu salin nomornya.</li></ol></details>`;
+// whatsapp:// langsung membuka aplikasi WA yang sudah login; WA Web memakai satu tab yang sama
+const tombolWa = (no, teks, label) => {
+  const q = `phone=${encodeURIComponent(no)}&text=${encodeURIComponent(teks)}`;
+  return `<a class="btn" href="whatsapp://send?${esc(q)}">${esc(label)}</a> <a href="https://web.whatsapp.com/send?${esc(q)}" target="waWeb">lewat WA Web</a>`;
+};
+
+const bingkai = (judul, sub, isi) => `<div class="kartu"><aside>
+  <img class="logo" src="logo.png" alt="Logo"><h1>E-Surat<br>Bapas Jember</h1>
+  <p>Penomoran surat dan disposisi dalam satu tempat.</p>
+  <small>Developed by Tata Usaha Bapas Jember</small></aside>
+  <div class="panel"><h2>${judul}</h2><p class="sub">${sub}</p>${isi}</div></div>`;
 
 function daftar() {
-  $('isi').innerHTML = `<section><h3>Buat akun baru</h3><form id="f">
-    <input name="nama" placeholder="Nama lengkap" required>
-    <input name="username" placeholder="Username (min. 4 karakter)" required>
-    <input name="password" type="password" minlength="8" placeholder="Password (min. 8)" required>
-    <button>Daftar</button></form><p><a href="#" id="balik">Kembali ke halaman masuk</a></p></section>`;
-  $('balik').onclick = e => { e.preventDefault(); mulai(); };
+  $('isi').innerHTML = bingkai('Buat akun', 'Akun aktif setelah disetujui admin.', `<form id="f">
+    <label>Nama lengkap<input name="nama" required></label>
+    <label>Username (min. 4 karakter)<input name="username" required></label>
+    <label>Password (min. 8 karakter)<input name="password" type="password" minlength="8" required></label>
+    <button>Daftar</button></form><button type="button" class="garis" id="balik">Kembali ke halaman masuk</button>`);
+  $('balik').onclick = mulai;
   kirim('f', async d => { await api('daftar', d); mulai(); toast('Pendaftaran terkirim. Tunggu persetujuan admin.'); });
 }
 
 function mulai() {
   const kunci = new URLSearchParams(location.search).get('d');
+  document.body.classList.toggle('awal', !kunci && !sesi);
   $('nav').innerHTML = '';
   if (kunci) return disposisi(kunci);
   if (!sesi) {
-    $('isi').innerHTML = `<section><h3>Masuk</h3><form id="f">
-      <input name="username" placeholder="Username" required>
-      <input name="password" type="password" placeholder="Password" required>
-      <button>Masuk</button></form><p style="text-align:center;color:var(--redup);font-size:12.5px;margin:18px 0 0">Developed by Tata Usaha Bapas Jember</p></section>` + panduan();
-    $('isi').querySelector('form').insertAdjacentHTML('afterend', '<p>Belum punya akun? <a href="#" id="baru">Buat akun baru</a></p>');
-    $('baru').onclick = e => { e.preventDefault(); daftar(); };
+    $('isi').innerHTML = bingkai('Selamat datang', 'Masuk dengan akun Anda.', `<form id="f">
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Masuk</button></form>
+      <button type="button" class="garis" id="baru">Buat akun pegawai</button>${panduan()}`);
+    $('baru').onclick = daftar;
     return kirim('f', async d => { sesi = await api('login', d); sessionStorage.setItem('sesi', JSON.stringify(sesi)); mulai(); });
   }
   const menu = { 'Minta nomor': minta };
@@ -181,7 +213,7 @@ async function masuk() {
     return [(s.agenda ? '<b>' + esc(s.agenda) + '</b><br>' : '') + esc(s.nomorSurat) + '<br>' + esc(s.pengirim), `<a href="${esc(s.file)}" target="_blank">${esc(s.perihal)}</a>`,
       esc(s.disposisi || 'Belum') + (s.batas ? '<br>Batas: ' + esc(s.batas) : ''),
       `<select data-s="${esc(s.id)}">${['Belum','Diproses','Selesai'].map(v => `<option ${v === s.status ? 'selected' : ''}>${v}</option>`).join('')}</select>`,
-      `<a class="btn" target="_blank" href="https://wa.me/${esc(kepala)}?text=${encodeURIComponent(pesan)}">Kirim ke Kepala</a>`];
+      tombolWa(kepala, pesan, 'Kirim ke Kepala')];
   }));
   document.querySelectorAll('[data-s]').forEach(e => e.onchange = async () => {
     try { await api('status', { id: e.dataset.s, status: e.value }); toast('Status disimpan'); } catch (x) { toast(x.message); }
@@ -193,7 +225,7 @@ async function disposisi(kunci) {
   try {
     const { surat: s, pejabat, wa } = await api('dispoLihat', { kunci });
     const link = location.origin + location.pathname + '?d=' + kunci;
-    const kirimWa = (no, d) => `<a class="btn" target="_blank" href="https://wa.me/${esc(no)}?text=${encodeURIComponent(`Disposisi Kepala Bapas\nSurat: ${s.nomorSurat} (${s.pengirim})\nArahan: ${d.catatan}\nBatas: ${d.batas || '-'}\nLihat surat: ${link}`)}">Kirim WhatsApp ke ${esc(d.disposisi)}</a>`;
+    const kirimWa = (no, d) => tombolWa(no, `Disposisi Kepala Bapas\nSurat: ${s.nomorSurat} (${s.pengirim})\nArahan: ${d.catatan}\nBatas: ${d.batas || '-'}\nLihat surat: ${link}`, 'Kirim WhatsApp ke ' + d.disposisi);
     $('isi').innerHTML = `<section><h3>Disposisi surat</h3>
       <p>Dari: ${esc(s.pengirim)}<br>Nomor: ${esc(s.nomorSurat)}<br>Perihal: ${esc(s.perihal)}<br>Sifat: ${esc(s.sifat)}</p>
       <div id="surat">Memuat file surat...</div></section><section id="arah"></section>`;
