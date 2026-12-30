@@ -133,7 +133,7 @@ async function minta() {
   $('isi').innerHTML = `<section><h3>Minta nomor surat</h3><form id="f">
     <select name="jenis">${opsi([['BIASA','Surat biasa'],['SK','Surat Keputusan (SK)']])}</select>
     <select name="keamanan">${opsi(KK)}</select>
-    <select name="klasifikasi">${opsi(KL)}</select>
+    <input name="klasifikasi" placeholder="Ketik klasifikasi, mis. PK.01.02" autocomplete="off" required>
     <select name="sifat">${opsi(SIFAT)}</select>
     <input name="perihal" placeholder="Perihal" required>
     <input name="tujuan" placeholder="Tujuan surat">
@@ -161,7 +161,7 @@ async function masuk() {
   $('isi').innerHTML = `<section><h3>Upload surat masuk</h3><form id="f">
     <input name="nomorSurat" placeholder="Nomor surat" required>
     <input name="pengirim" placeholder="Pengirim" required>
-    <select name="klasifikasi">${opsi(KL)}</select>
+    <input name="klasifikasi" placeholder="Ketik klasifikasi, mis. PK.01.02" autocomplete="off" required>
     <select name="sifat">${opsi(SIFAT)}</select>
     <input name="perihal" placeholder="Perihal" required>
     <input type="file" id="berkas" accept=".pdf,image/*" required>
@@ -170,14 +170,15 @@ async function masuk() {
     const file = $('berkas').files[0];
     if (file.size > 5e6) throw new Error('File maksimal 5 MB');
     const isi = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(file); });
-    await api('upload', { ...d, file: isi, mime: file.type, namaFile: file.name });
+    const h = await api('upload', { ...d, file: isi, mime: file.type, namaFile: file.name });
     await masuk();
+    toast('Tersimpan. Nomor agenda: ' + h.nomor);
   });
   const { surat, kepala } = await api('masuk');
   $('list').innerHTML = tabel(['Surat','Perihal','Disposisi','Status','Aksi'], surat.map(s => {
     const link = location.origin + location.pathname + '?d=' + s.kunci;
     const pesan = `Yth. Kepala Bapas, mohon disposisi.\nDari: ${s.pengirim}\nNomor: ${s.nomorSurat}\n\nKlik untuk melihat surat dan memberi arahan:\n${link}`;
-    return [esc(s.nomorSurat) + '<br>' + esc(s.pengirim), `<a href="${esc(s.file)}" target="_blank">${esc(s.perihal)}</a>`,
+    return [(s.agenda ? '<b>' + esc(s.agenda) + '</b><br>' : '') + esc(s.nomorSurat) + '<br>' + esc(s.pengirim), `<a href="${esc(s.file)}" target="_blank">${esc(s.perihal)}</a>`,
       esc(s.disposisi || 'Belum') + (s.batas ? '<br>Batas: ' + esc(s.batas) : ''),
       `<select data-s="${esc(s.id)}">${['Belum','Diproses','Selesai'].map(v => `<option ${v === s.status ? 'selected' : ''}>${v}</option>`).join('')}</select>`,
       `<a class="btn" target="_blank" href="https://wa.me/${esc(kepala)}?text=${encodeURIComponent(pesan)}">Kirim ke Kepala</a>`];
